@@ -16,11 +16,12 @@ Ao abrir, ele começa em branco, só com as disciplinas da formação geral já 
 2. **Textos do projeto:** apresentação, justificativa, objetivos, perfil profissional e as demais seções.
 3. **Matriz curricular:** as disciplinas da parte específica e a carga horária de cada uma.
 4. **Matriz por ano:** a matriz em cartões coloridos, série a série, para visualizar o curso e remanejar disciplinas.
-5. **Ementário e programas:** ementa, objetivos, conteúdo, metodologia e bibliografia de cada disciplina.
-6. **Instalações e laboratórios:** ambientes, laboratórios com seus equipamentos e acervo bibliográfico.
-7. **Corpo docente:** o professor responsável por cada disciplina e o corpo técnico.
-8. **Pendências:** a conferência automática de todo o projeto, com o **PPC comentado** — o projeto em PDF com cada pendência destacada em amarelo e comentada no próprio documento.
-9. **Gerar documentos:** o PPC pronto em Word ou PDF, e as tabelas em Excel.
+5. **Horário das aulas:** a proposta de horário, série a série, com arrastar e soltar.
+6. **Ementário e programas:** ementa, objetivos, conteúdo, metodologia e bibliografia de cada disciplina.
+7. **Instalações e laboratórios:** ambientes, laboratórios com seus equipamentos e acervo bibliográfico.
+8. **Corpo docente:** o professor responsável por cada disciplina e o corpo técnico.
+9. **Pendências:** a conferência automática de todo o projeto, com o **PPC comentado** — o projeto em PDF com cada pendência destacada em amarelo e comentada no próprio documento.
+10. **Gerar documentos:** o PPC pronto em Word ou PDF, e as tabelas em Excel.
 
 Enquanto você preenche, o gerador confere tudo contra o documento orientador, a Resolução CEPE nº 15/2022 e o check list de análise da comissão. Ele avisa, por exemplo, quando a carga horária da parte específica não atinge o mínimo do curso, quando uma série passa do limite semanal, quando falta uma unidade no programa ou quando uma referência está fora da ABNT. Cada aviso tem um atalho que leva direto ao campo a ser corrigido. Os números vermelhos no menu mostram quantas pendências ainda faltam em cada etapa.
 
@@ -41,7 +42,6 @@ O PDF precisa ter texto. Um PDF digitalizado (imagem escaneada) não pode ser li
 ## Novas funcionalidades
 
 - **Importar PPC:** lê um PPC em PDF ou Word, preenche o gerador e permite gerar a versão reestruturada, como descrito acima.
-- **A partir de PPC existente:** em **Novo**, você pode abrir o PPC do Curso Técnico em Eletrotécnica para se orientar, e então editá-lo e adaptá-lo ao seu curso. Ele vem sem nomes de pessoas: docentes, técnicos, proponentes e equipes elaboradoras ficam para você preencher.
 - **PPC completo em PDF:** além do arquivo .docx, o PPC sai em PDF, no padrão institucional, sem precisar do Word.
 - **PPC completo – Novo Layout:** uma proposta de visual mais moderno, com capa em destaque, indicadores do curso e tabelas mais limpas, em PDF ou .docx, para avaliação como novo padrão.
 - **Matriz por ano:** mostra as disciplinas em cartões coloridos por núcleo e área, uma coluna por série, com a carga horária semanal e anual de cada uma. As disciplinas da parte específica podem ser arrastadas de uma série para outra, e o gerador recalcula as cargas e aponta conflitos de pré-requisito. A matriz pode ser impressa ou salva em PDF.
@@ -51,6 +51,14 @@ O PDF precisa ter texto. Um PDF digitalizado (imagem escaneada) não pode ser li
 - **Normas e documentos:** reúne as Orientações para elaboração de PPC (que também podem ser lidas dentro do gerador), o Quadro 1, o check list de análise, o procedimento de encaminhamento e os links da legislação.
 - **Sobre este gerador:** este texto, com o passo a passo de uso.
 - **Compartilhar o gerador de PPC:** copia o link do gerador para enviar a colegas por WhatsApp, e-mail ou outro aplicativo.
+
+## Horário das aulas
+
+A etapa **Horário das aulas** monta a proposta de horário série a série. As aulas semanais de cada disciplina saem da matriz; você arrasta os cartões para os dias e tempos. Os tempos de aula seguem o turno informado na identificação (manhã, tarde, noite ou integral) e podem ser editados. Disciplinas práticas podem ser desdobradas em turmas (T1, T2…), que ficam lado a lado no mesmo horário, em laboratórios diferentes: as colunas se alargam e todas ficam com a mesma largura, sem sobreposição. O horário sai em PDF (A4 deitada).
+
+## Atividades da comissão (no alto de Pendências)
+
+Como no gerador da graduação: o **presidente da comissão proponente** atribui atividades aos membros cadastrados na identificação, escolhendo a etapa do PPC de que cada um fica responsável. A data e a hora da atribuição ficam registradas e todos veem a contagem de tempo e o atraso. O membro clica em **Resolvi**; a contagem só sai do quadro quando o presidente confirma, e o tempo registrado é o contado até o clique do membro. O **Relatório de atividades (PDF)** traz o cabeçalho do PPC, os dados da comissão e as atividades por professor.
 
 ## Trabalho em equipe (edição simultânea)
 
@@ -139,6 +147,6 @@ Sugestões, correções e relatos de problemas são bem-vindos. Abra uma *issue*
 
 ## Autoria
 
-Desenvolvido pelo Prof. Alexandre Rodrigues Farias, do Departamento de Eletrônica e Biomédica da UFCIMG.
+Desenvolvido pelo Prof. Alexandre Rodrigues Farias, do Departamento de Eletrônica e Biomédica, Campus Nova Gameleira, da UFCIMG.
 
 LinkedIn: https://www.linkedin.com/in/alexandre-rodrigues-farias
