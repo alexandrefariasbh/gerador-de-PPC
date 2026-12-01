@@ -286,7 +286,7 @@ html,body{height:auto!important;min-height:100%}
 <header>
   <div class="hrow1">
     <div class="hlogo"><div class="lcol"><img id="hdrLogo" alt="UFCIMG"><span class="hcred" id="hdrCred"></span></div></div>
-    <div class="hc"><div class="eyebrow">Diretoria de Educação Profissional e Tecnológica</div><h1 id="hdrTitulo" style="white-space:nowrap;text-align:center;line-height:1.35;font-size:clamp(10px,1.5vw,20px);letter-spacing:0.01em">GERADOR DE PPC PARA A EPTNM</h1></div>
+    <div class="hc"><div class="eyebrow">Diretoria de Educação Profissional e Tecnológica</div><h1 id="hdrTitulo" style="text-align:center;line-height:1.35;font-size:clamp(10px,1.5vw,20px);letter-spacing:0.01em">GERADOR DE PPC PARA A EPTNM</h1></div>
     <div class="hr"><span class="ver" id="hdrVer" title="Versão do gerador: confira se é a mais recente"></span></div>
   </div>
   <div class="hrow2">
@@ -3203,7 +3203,7 @@ const STEPS = [
   ['ementas', 'Ementário e programas', ['ementario', 'programas']],
   ['labs', 'Instalações e laboratórios', ['instalacoes', 'labs', 'acervo']],
   ['docentes', 'Corpo docente', ['docentes']],
-  ['atribuicoes_com', 'Atribuições', null],
+  ['atribuicoes_com', 'Atribuições dos Membros', null],
   ['validar', 'Pendências', null],
   ['gerar', 'Gerar documentos', null]
 ];
@@ -4152,7 +4152,8 @@ function thorGrade(s) {
       if (n === 2) stackCls = ' stack2';
       else if (n === 3) stackCls = ' stack3';
       else if (n >= 4) stackCls = ' stack4';
-      return `<td class="thcel${n > 1 ? ' multi' : ''}" style="height:${h_px}px" data-thdrop="${k}"><div class="thin${stackCls}">${it.map(x => thorCartao(x, k)).join('')}</div></td>`;
+      const isStack = n >= 3;
+      return `<td class="thcel${n > 1 ? ' multi' : ''}${isStack ? ' thstack' : ''}" style="${isStack ? 'min-height:' + h_px + 'px' : 'height:' + h_px + 'px'}" data-thdrop="${k}"><div class="thin${stackCls}">${it.map(x => thorCartao(x, k)).join('')}</div></td>`;
     }).join('')}</tr>`;
   }).join('');
   // Largura mínima: considera até 2 colunas de cartões lado a lado (stack3/4 não ampliam a coluna)
@@ -4252,11 +4253,11 @@ document.addEventListener('keydown', ev => {
 (() => {
   const st = document.createElement('style');
   st.textContent = `.tarcard{border-left:5px solid #13a5a8}tr.tarok td{background:#f3faf5}tr.taratraso td{background:#fdf3f2}.rolax{overflow-x:auto}.card p.g{font-size:12.5px;color:#64748b}.thgrade{table-layout:fixed}.thgrade th{text-align:center;background:#f2f5f9;font-size:11px}.thgrade td{border:1px solid #e4e9f0;vertical-align:top;padding:3px}
-.thhora{font-size:11px}.thcel{height:50px}.thcel.over{background:#e3f2fd;outline:2px dashed #13a5a8;outline-offset:-3px}.thcel.multi{box-shadow:inset 0 0 0 1px #cfe3e4}
+.thhora{font-size:11px}.thcel{height:50px}.thcel.over{background:#e3f2fd;outline:2px dashed #13a5a8;outline-offset:-3px}.thcel.multi{box-shadow:inset 0 0 0 1px #cfe3e4}.thcel.thstack{height:auto;min-height:104px}
 .thin{display:flex;flex-direction:row;gap:3px;align-items:stretch;height:100%}.thin .thcard{flex:1 1 0;min-width:0}
 .thin.stack2{flex-direction:column;gap:2px}.thin.stack2 .thcard{flex:1 1 0}
-.thin.stack3{flex-direction:row;flex-wrap:wrap;align-content:stretch}.thin.stack3 .thcard{flex:1 1 calc(50% - 2px);min-width:0;max-width:calc(50% - 2px)}
-.thin.stack4{flex-direction:row;flex-wrap:wrap;align-content:stretch}.thin.stack4 .thcard{flex:1 1 calc(50% - 2px);min-width:0;max-width:calc(50% - 2px)}
+.thin.stack3{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:2px}.thin.stack3 .thcard:first-child{grid-column:1;grid-row:1}.thin.stack3 .thcard:nth-child(2){grid-column:1;grid-row:2}.thin.stack3 .thcard:nth-child(3){grid-column:2;grid-row:1 / span 2}
+.thin.stack4{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:2px}.thin.stack4 .thcard{flex:none}
 .thcard{border:1px solid;border-left-width:4px;border-radius:6px;padding:3px 6px;cursor:grab;font-size:11.5px;line-height:1.2}
 .thcard b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.thcard.drag{opacity:.45}.thcard.sel{outline:2px solid #13a5a8;outline-offset:1px}
 .thmeta{display:flex;gap:3px;margin-top:2px}.thtag{font-size:10px;background:rgba(255,255,255,.7);border-radius:4px;padding:0 4px}.thtag.tur{background:#0b1f3a;color:#fff}
@@ -5823,13 +5824,13 @@ window.ANALISE_TITULO = () => {
   const t = $('#hdrTitulo'); if (!t) return;
   const camara = MODE === 'analise';
   if (camara) {
-    t.innerHTML = 'Gerador de Parecer<br><small style="font-size:0.65em;font-weight:400;letter-spacing:.05em">Relatoria – EPTNM</small>';
+    t.innerHTML = 'Área do Relator<br><small style="font-size:0.65em;font-weight:400;letter-spacing:.05em">Relatoria – EPTNM</small>';
   } else {
     t.innerHTML = 'GERADOR DE PPC<br>PARA A EPTNM';
   }
   const eb = document.querySelector('header .eyebrow');
   if (eb) eb.textContent = camara ? 'Relatoria · Diretoria de Educação Profissional e Tecnológica' : 'Diretoria de Educação Profissional e Tecnológica';
-  document.title = camara ? 'Gerador de Parecer – Relatoria – EPTNM' : 'GERADOR DE PPC PARA A EPTNM';
+  document.title = camara ? 'Área do Relator – Relatoria – EPTNM' : 'GERADOR DE PPC PARA A EPTNM';
 };
 window.ANALISE_REVALIDA = () => {
   CMT.html = '';
