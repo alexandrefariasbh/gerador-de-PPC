@@ -3202,6 +3202,7 @@ const STEPS = [
   ['ementas', 'Ementário e programas', ['ementario', 'programas']],
   ['labs', 'Instalações e laboratórios', ['instalacoes', 'labs', 'acervo']],
   ['docentes', 'Corpo docente', ['docentes']],
+  ['atribuicoes_com', 'Atribuições', null],
   ['validar', 'Pendências', null],
   ['gerar', 'Gerar documentos', null]
 ];
@@ -3391,7 +3392,7 @@ function render() {
   if (!['biblioteca', 'normas', 'sobre', 'tutorial'].includes(step) && !steps().some(x => x[0] === step) && !(window.VIEWS_EXTRA || {})[step] && !(window.ANALISE_PASSO_LIVRE && ANALISE_PASSO_LIVRE(step))) step = steps()[0][0];
   renderNav();
   if (MODE === 'comissao' && !P) { $('#main').innerHTML = vComissaoVazio(); revalidate(); return; }
-  const vistas = { ident: vIdent, textos: vTextos, matriz: vMatriz, mvisual: vMatrizAno, horario: vHorarioTec, ementas: vEmentas, labs: vLabs, docentes: vDocentes, validar: vValidar, gerar: vGerar, biblioteca: vBiblioteca, normas: vNormas, sobre: vSobre, tutorial: vTutorial,
+  const vistas = { ident: vIdent, textos: vTextos, matriz: vMatriz, mvisual: vMatrizAno, horario: vHorarioTec, ementas: vEmentas, labs: vLabs, docentes: vDocentes, atribuicoes_com: vAtribuicoesCom, validar: vValidar, gerar: vGerar, biblioteca: vBiblioteca, normas: vNormas, sobre: vSobre, tutorial: vTutorial,
     c_projeto: vCProjeto, c_verif: () => vValidar(true), c_comparar: vCComparar, c_parecer: vCParecer };
   const f = (MODE === 'analise' && (window.VIEWS_EXTRA || {})[step]) || vistas[step] || (window.VIEWS_EXTRA || {})[step];
   ISS = PPC.validar(P);
@@ -3719,6 +3720,146 @@ function vDocentes() {
 
 const PASSO_SEC = {}; STEPS.forEach(([k, , secs]) => { if (secs && secs.length) PASSO_SEC[k] = secs[0]; });
 const SEC_STEP = {}; STEPS.forEach(([k, , secs]) => (secs || []).forEach(s => { SEC_STEP[s] = k; })); SEC_STEP.docentes = 'docentes'; SEC_STEP.estagio = 'textos'; SEC_STEP.instalacoes = 'labs';
+// =========================================================
+// ATRIBUIÇÕES DA COMISSÃO — random forest + tarefas
+// =========================================================
+function vAtribuicoesCom() {
+  const mem = comissao();
+  const pres = souPresidente();
+  const presId = presidenteId();
+
+  // ---- cabeçalho / título ----
+  const titulo = `<h2>Atribuições da comissão</h2>
+  <p class="lead">O presidente distribui as pendências do PPC entre os membros da comissão. Cada membro vê suas atividades, resolve e clica <b>Resolvi</b>. O presidente confirma e o tempo é registrado.</p>`;
+
+  // ---- sem membros: orientar cadastro ----
+  if (!mem.length) {
+    return titulo + `<div class="card"><p class="muted">Cadastre os membros da <b>comissão proponente</b> na etapa <a href="#" data-step="ident">Identificação e capa</a>. Depois volte aqui para distribuir as atividades.</p></div>`;
+  }
+
+  // ---- seletor "quem é você" ----
+  const selEu = `<div class="row" style="gap:8px;align-items:center;margin-bottom:12px">
+    <span class="muted">Você é</span>
+    <select data-tarq title="Quem está usando o gerador agora" style="max-width:260px">
+      <option value="">quem é você?</option>
+      ${mem.map(m => `<option value="${m.id}"${TAR.quem === m.id ? ' selected' : ''}>${h(m.nome)}${m.funcao ? ' – ' + h(m.funcao) : ''}</option>`).join('')}
+    </select>
+    ${!presId ? `<span class="muted" style="margin-left:8px">Presidente</span>
+    <select data-tarpres title="Quem preside a comissão" style="max-width:260px">
+      <option value="">definir presidente…</option>
+      ${mem.map(m => `<option value="${m.id}"${presId === m.id ? ' selected' : ''}>${h(m.nome)}</option>`).join('')}
+    </select>` : `<span class="muted" style="margin-left:12px">Presidente: <b>${h(nomeMembro(presId) || '—')}</b></span>`}
+  </div>`;
+
+  // ---- RANDOM FOREST: árvore visual de pendências ----
+  const pendencias = (ISS || []).filter(i => i.sev === 'erro');
+  const avisos    = (ISS || []).filter(i => i.sev !== 'erro');
+  const todasIss  = [...pendencias, ...avisos];
+
+  // agrupa por seção
+  const grupos = new Map();
+  todasIss.forEach(i => {
+    const sec = i.sec || 'Geral';
+    if (!grupos.has(sec)) grupos.set(sec, []);
+    grupos.get(sec).push(i);
+  });
+
+  // verifica se já existe tarefa para uma issue (por msg)
+  const tarefas = P.tarefas || [];
+  const issJaAtribuida = msg => tarefas.some(t => t.titulo === msg && tarSituacao(t).k !== 'ok');
+
+  let florestHTML = '';
+  if (todasIss.length === 0) {
+    florestHTML = `<div class="card empty" style="text-align:center;padding:28px">
+      <div style="font-size:2rem">🎉</div>
+      <b>Nenhuma pendência encontrada!</b>
+      <p class="muted">O PPC não tem erros nem avisos no momento. Nada a distribuir.</p>
+    </div>`;
+  } else {
+    // monta a árvore SVG/CSS
+    const totalGrupos = grupos.size;
+    const cores = ['#3b82f6','#8b5cf6','#ec4899','#f59e0b','#10b981','#06b6d4','#ef4444','#84cc16'];
+
+    let arvoreHTML = `<div class="card" style="overflow-x:auto">
+      <div class="row" style="gap:8px;margin-bottom:10px">
+        <h3 style="flex:1">📌 Itens pendentes para distribuir <span class="muted" style="font-weight:400">${todasIss.length} item(ns) em ${totalGrupos} seção(ões)</span></h3>
+        <span class="muted" style="font-size:12px">${pres ? 'Clique em um item para atribuir a um membro' : 'Apenas o presidente pode atribuir'}</span>
+      </div>
+      <div class="floresta-wrap" style="display:flex;flex-direction:column;gap:14px">`;
+
+    let gi = 0;
+    grupos.forEach((issues, secNome) => {
+      const cor = cores[gi % cores.length];
+      gi++;
+      arvoreHTML += `<div class="floresta-grupo" style="display:flex;align-items:flex-start;gap:0">
+        <div class="floresta-raiz" style="min-width:160px;max-width:180px;padding:8px 10px;background:${cor};color:#fff;border-radius:8px 0 0 8px;font-size:12.5px;font-weight:600;display:flex;align-items:center;justify-content:center;text-align:center;min-height:40px">${h(secNome)}</div>
+        <div style="display:flex;flex-direction:column;gap:4px;padding:0 0 0 0;border-left:3px solid ${cor};padding-left:10px">`;
+
+      issues.forEach((iss, idx) => {
+        const jaAtrib = issJaAtribuida(iss.msg);
+        const sevCor = iss.sev === 'erro' ? '#fee2e2' : '#fef3c7';
+        const sevBd  = iss.sev === 'erro' ? '#fca5a5' : '#fde68a';
+        const sevIco = iss.sev === 'erro' ? '●' : '▲';
+        const membAtrib = jaAtrib ? tarefas.find(t => t.titulo === iss.msg && tarSituacao(t).k !== 'ok') : null;
+        arvoreHTML += `<div class="floresta-no${jaAtrib ? ' jaatrib' : ''}" data-iss-idx="${todasIss.indexOf(iss)}"
+          style="display:flex;align-items:center;gap:6px;background:${sevCor};border:1px solid ${sevBd};border-radius:5px;padding:5px 8px;font-size:12px;cursor:${pres && !jaAtrib ? 'pointer' : 'default'};opacity:${jaAtrib ? '0.65' : '1'}"
+          ${pres && !jaAtrib ? `data-tar-iss="${todasIss.indexOf(iss)}"` : ''}>
+          <span style="color:${iss.sev === 'erro' ? 'var(--err)' : '#b45309'};font-size:10px">${sevIco}</span>
+          <span style="flex:1">${h(iss.msg)}</span>
+          ${jaAtrib && membAtrib ? `<span class="tag" style="font-size:10px;background:#dbeafe;color:#1d4ed8">${h(membAtrib.paraNome || nomeMembro(membAtrib.para) || '?')}</span>` : ''}
+          ${pres && !jaAtrib ? `<span style="font-size:10px;color:${cor};font-weight:600">+ atribuir</span>` : ''}
+        </div>`;
+      });
+
+      arvoreHTML += `</div></div>`;
+    });
+
+    arvoreHTML += `</div>
+      <p class="muted" style="font-size:12px;margin-top:8px">${pres ? '● Pendência (impede conformidade)  ▲ Aviso (verificação humana). Itens azuis já têm responsável.' : 'Faça login como presidente para distribuir os itens.'}</p>
+    </div>`;
+    florestHTML = arvoreHTML;
+  }
+
+  // ---- painel de tarefas (tarCardHTML movido para cá) ----
+  const painelTarefas = tarCardHTML();
+
+  // ---- botão de e-mail ----
+  let emailBtn = '';
+  if (pres && mem.length) {
+    const tarefasAbertas = tarefas.filter(t => tarSituacao(t).k === 'aberta');
+    if (tarefasAbertas.length) {
+      // agrupa por membro
+      const porMembro = new Map();
+      tarefasAbertas.forEach(t => {
+        const k = t.para;
+        if (!porMembro.has(k)) porMembro.set(k, []);
+        porMembro.get(k).push(t);
+      });
+      const linksEmail = [...porMembro.entries()].map(([mId, tars]) => {
+        const mb = mem.find(m => m.id === mId);
+        if (!mb || !mb.email) return '';
+        const assunto = encodeURIComponent(`[PPC] Suas atividades na comissão — ${(P.id && (P.id.denominacao || P.id.titulo)) || 'Projeto Pedagógico'}`);
+        const corpo = encodeURIComponent(
+          `Olá, ${mb.nome}!\n\nVocê recebeu as seguintes atividades na comissão do PPC:\n\n` +
+          tars.map((t, i) => `${i + 1}. ${t.titulo}${t.descricao ? '\n   ' + t.descricao : ''}${t.prazo ? '\n   Prazo: ' + t.prazo : ''}`).join('\n\n') +
+          `\n\nAcesse o gerador de PPC para resolver e clicar em "Resolvi".\n\nAtenciosamente,\n${nomeMembro(presId) || 'Presidente da comissão'}`
+        );
+        return `<a href="mailto:${mb.email}?subject=${assunto}&body=${corpo}" class="btn sm" style="text-decoration:none;display:inline-block;margin:2px 4px 2px 0;padding:4px 10px;border:1px solid #94a3b8;border-radius:4px;font-size:12px;color:inherit">✉ Notificar ${h(mb.nome.split(' ')[0])}</a>`;
+      }).filter(Boolean).join('');
+      if (linksEmail) {
+        emailBtn = `<div class="card" style="padding:12px 16px">
+          <b style="font-size:13px">📧 Notificar membros por e-mail</b>
+          <p class="muted" style="font-size:12px;margin:4px 0 8px">Clique para abrir o e-mail já preenchido com as atividades em aberto de cada membro.</p>
+          <div>${linksEmail}</div>
+          <p class="muted" style="font-size:11px;margin-top:6px">O e-mail é aberto no seu aplicativo de e-mail padrão. Para envio automático, integre com Google Apps Script.</p>
+        </div>`;
+      }
+    }
+  }
+
+  return titulo + selEu + florestHTML + emailBtn + painelTarefas;
+}
+
 function vValidar(ro) {
   const res = PPC.resumoSecoes(ISS);
   const e = ISS.filter(i => i.sev === 'erro').length, w = ISS.length - e;
@@ -3732,7 +3873,7 @@ function vValidar(ro) {
     const f0 = r.issues.find(x => x.sev === 'erro') || r.issues[0];
     return `<div class="card"><div class="row"><h3 style="flex:1">${ro ? h(r.nome) : `<a href="#" data-goiss="${ISS.indexOf(f0)}">${h(r.nome)}</a>`}</h3>${ro ? '' : `<button class="sm" data-gosec="${r.k}">Abrir tela</button>`}</div>${blocos}</div>`;
   }).join('');
-  return (ro ? '' : tarCardHTML()) + `<h2>${ro ? 'Verificação automática' : 'Pendências'}</h2><p class="lead">Conferência automática contra as Orientações para elaboração de PPC da EPTNM (2026), a Res. CEPE nº 15/2022, o Quadro 1 e o check list de análise. <b>Pendências</b> (●) impedem a conformidade; <b>avisos</b> (▲) pedem verificação humana.${ro ? '' : ' Clique em um item para ir direto ao campo correspondente.'}</p>
+  return `<h2>${ro ? 'Verificação automática' : 'Pendências'}</h2><p class="lead">Conferência automática contra as Orientações para elaboração de PPC da EPTNM (2026), a Res. CEPE nº 15/2022, o Quadro 1 e o check list de análise. <b>Pendências</b> (●) impedem a conformidade; <b>avisos</b> (▲) pedem verificação humana.${ro ? '' : ' Clique em um item para ir direto ao campo correspondente.'}</p>
   <div class="sum" style="margin-bottom:14px">
     <div class="kpi ${e ? 'bad' : 'good'}"><div class="l">Pendências</div><div class="v">${e}</div></div>
     <div class="kpi"><div class="l">Avisos</div><div class="v">${w}</div></div>
@@ -4249,6 +4390,18 @@ document.addEventListener('click', ev => {
   if (a === 'salvar') return tarSalvar();
   if (a === 'relatorio') return tarRelatorio();
   return tarAcao(a, tb.dataset.id);
+});
+
+// clique nos nós do random forest (atribuir pendência a um membro)
+document.addEventListener('click', ev => {
+  const no = ev.target.closest && ev.target.closest('[data-tar-iss]');
+  if (!no) return;
+  ev.preventDefault();
+  if (!souPresidente()) { toast('Apenas o presidente da comissão pode atribuir atividades.'); return; }
+  const idx = parseInt(no.dataset.tarIss, 10);
+  const iss = (ISS || [])[idx];
+  if (!iss) return;
+  tarNova(iss);
 });
 
 // ---------- tutorial (também em PDF) ----------
