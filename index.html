@@ -286,7 +286,7 @@ html,body{height:auto!important;min-height:100%}
 <header>
   <div class="hrow1">
     <div class="hlogo"><div class="lcol"><img id="hdrLogo" alt="UFCIMG"><span class="hcred" id="hdrCred"></span></div></div>
-    <div class="hc"><div class="eyebrow">Diretoria de Educação Profissional e Tecnológica</div><h1 id="hdrTitulo" style="text-align:center;line-height:1.35;font-size:clamp(10px,1.5vw,20px);letter-spacing:0.01em">GERADOR DE PPC PARA A EPTNM</h1></div>
+    <div class="hc"><div class="eyebrow">Diretoria de Educação Profissional e Tecnológica</div><h1 id="hdrTitulo" style="white-space:normal;word-break:break-word;text-align:center;line-height:1.35">GERADOR DE PPC<br>PARA A EPTNM</h1></div>
     <div class="hr"><span class="ver" id="hdrVer" title="Versão do gerador: confira se é a mais recente"></span></div>
   </div>
   <div class="hrow2">
@@ -3203,7 +3203,7 @@ const STEPS = [
   ['ementas', 'Ementário e programas', ['ementario', 'programas']],
   ['labs', 'Instalações e laboratórios', ['instalacoes', 'labs', 'acervo']],
   ['docentes', 'Corpo docente', ['docentes']],
-  ['atribuicoes_com', 'Atribuições dos Membros', null],
+  ['atribuicoes_com', 'Atribuições', null],
   ['validar', 'Pendências', null],
   ['gerar', 'Gerar documentos', null]
 ];
@@ -4010,7 +4010,7 @@ function cartaoAno(d, ro) {
     <div class="mc">${+d.ch || 0} aula(s)/sem · ${ha} h/a · ${PPC.fmtN(C.h(ha))} h</div>
     ${(d.prereqs || []).length ? `<div class="mr">Pré: ${h(d.prereqs.join(', '))}</div>` : ''}
     ${cf.length ? `<div class="mw">⚠ ${h(cf[0])}${cf.length > 1 ? ` (+${cf.length - 1})` : ''}</div>` : ''}
-    ${(!ro && !d.padrao) ? '' : (!ro ? `<div class="mb mfix">🔒 Formação geral · não editável aqui</div>` : '')}
+    ${mov ? `<div class="mb"><button class="mvb" data-act="maMove" data-id="${d.id}" data-dx="-1" title="Série anterior">◀</button><button class="mvb" data-act="maAbrir" data-id="${d.id}" title="Abrir ementa e programa">abrir</button><button class="mvb" data-act="maMove" data-id="${d.id}" data-dx="1" title="Próxima série">▶</button></div>` : (!ro && !d.padrao ? `<div class="mb"><button class="mvb" data-act="maAbrir" data-id="${d.id}">abrir</button></div>` : (!ro ? `<div class="mb mfix">🔒 Formação geral · não editável aqui</div>` : ''))}
   </div>`;
 }
 function matrizAnoHTML(ro) {
@@ -4031,7 +4031,7 @@ function matrizAnoHTML(ro) {
 }
 function vMatrizAno() {
   if (!P.disciplinas.length) return `<h2>Matriz por ano</h2><div class="card empty">Cadastre as disciplinas na etapa <a href="#" data-step="matriz">Matriz curricular</a>.</div>`;
-  return `<h2>Matriz curricular por ano</h2><p class="lead">Visão do curso série a série, com cores por núcleo e área. <b>Arraste uma disciplina da parte específica</b> para outra série para remanejar; as cargas horárias se atualizam na hora. <b>Clique duas vezes</b> em uma disciplina para abrir seu ementário e programas diretamente. As disciplinas da formação geral (🔒) seguem o Quadro 1 e não mudam de série. Ao passar o mouse, os pré-requisitos ficam em azul e as disciplinas que dependem dela em laranja; conflitos aparecem em vermelho.</p>
+  return `<h2>Matriz curricular por ano</h2><p class="lead">Visão do curso série a série, com cores por núcleo e área. <b>Arraste uma disciplina da parte específica</b> para outra série (ou use ◀ ▶) para remanejar; as cargas horárias se atualizam na hora. As disciplinas da formação geral (🔒) seguem o Quadro 1 e não mudam de série. Ao passar o mouse, os pré-requisitos ficam em azul e as disciplinas que dependem dela em laranja; conflitos aparecem em vermelho.</p>
   <div class="row" style="gap:8px;margin-bottom:10px"><button data-act="maPdf">Imprimir / salvar a matriz em PDF</button></div>
   <div class="card" style="padding:12px">${matrizAnoHTML(false)}</div><div data-iss="matriz"></div>`;
 }
@@ -4049,15 +4049,6 @@ document.addEventListener('dragstart', ev => { const c = ev.target.closest && ev
 document.addEventListener('dragend', () => { $$('.mcard.drag').forEach(x => x.classList.remove('drag')); $$('.mcol.over').forEach(x => x.classList.remove('over')); DRAGA = null; });
 document.addEventListener('dragover', ev => { const c = ev.target.closest && ev.target.closest('[data-ser]'); if (!c || !DRAGA) return; ev.preventDefault(); $$('.mcol.over').forEach(x => x !== c && x.classList.remove('over')); c.classList.add('over'); });
 document.addEventListener('drop', ev => { const c = ev.target.closest && ev.target.closest('[data-ser]'); if (!c || !DRAGA) return; ev.preventDefault(); const id = DRAGA; DRAGA = null; moverAno(id, c.dataset.ser); });
-document.addEventListener('dblclick', ev => {
-  const c = ev.target.closest && ev.target.closest('[data-mca]');
-  if (!c) return;
-  const id = c.dataset.mca;
-  const d = P.disciplinas.find(x => x.id === id);
-  if (!d) return;
-  if (d.padrao) { toast('Disciplina da formação geral: conteúdo institucional, não editável pela matriz.'); return; }
-  selDisc = id; go('ementas');
-});
 document.addEventListener('mouseover', ev => {
   const c = ev.target.closest && ev.target.closest('[data-mca]');
   const ant = $$('.mcard.hpre,.mcard.hdep,.mcard.hsel');
@@ -4132,33 +4123,13 @@ function thorCartao(x, k) {
 }
 function thorGrade(s) {
   const SL = thorSlots();
-  // Para cada slot (linha), calcular o máximo de cartões em qualquer dia
-  const maxPorSlot = SL.map((_, si) => {
-    let m = 1;
-    THOR_DIAS.forEach((_, di) => { m = Math.max(m, thorCel(`${s}:${di}:${si}`).length); });
-    return m;
-  });
-  // Altura base por célula; células com múltiplas disciplinas empilhadas ficam mais altas
-  const alturaBase = 50; // px (igual ao CSS .thcel{height:50px})
-  const alturaSlot = maxPorSlot.map(n => n >= 2 ? alturaBase * 2 : alturaBase);
-  // Largura máxima global (para layout horizontal de células com 3+ cartões em linha)
-  let maxN = 1; SL.forEach((_, si) => maxPorSlot.forEach(n => { maxN = Math.max(maxN, n); }));
-  const linhas = SL.map((sl, si) => {
-    const h_px = alturaSlot[si];
-    return `<tr style="height:${h_px}px"><th class="thhora">${h(sl.ini)}${sl.fim ? '<br>' + h(sl.fim) : ''}</th>${THOR_DIAS.map((_, di) => {
-      const k = `${s}:${di}:${si}`, it = thorCel(k);
-      const n = it.length;
-      let stackCls = '';
-      if (n === 2) stackCls = ' stack2';
-      else if (n === 3) stackCls = ' stack3';
-      else if (n >= 4) stackCls = ' stack4';
-      const isStack = n >= 3;
-      return `<td class="thcel${n > 1 ? ' multi' : ''}${isStack ? ' thstack' : ''}" style="${isStack ? 'min-height:' + h_px + 'px' : 'height:' + h_px + 'px'}" data-thdrop="${k}"><div class="thin${stackCls}">${it.map(x => thorCartao(x, k)).join('')}</div></td>`;
-    }).join('')}</tr>`;
-  }).join('');
-  // Largura mínima: considera até 2 colunas de cartões lado a lado (stack3/4 não ampliam a coluna)
-  const colW = Math.max(160, (maxN >= 3 ? 2 : maxN) * 152);
-  return `<div class="rolax"><table class="t thgrade" style="min-width:${80 + THOR_DIAS.length * colW}px"><thead><tr><th style="width:80px">Horário</th>${THOR_DIAS.map(d => `<th>${d}</th>`).join('')}</tr></thead><tbody>${linhas}</tbody></table></div>`;
+  let maxN = 1; SL.forEach((_, si) => THOR_DIAS.forEach((_, di) => { maxN = Math.max(maxN, thorCel(`${s}:${di}:${si}`).length); }));
+  const linhas = SL.map((sl, si) => `<tr><th class="thhora">${h(sl.ini)}${sl.fim ? '<br>' + h(sl.fim) : ''}</th>${THOR_DIAS.map((_, di) => {
+    const k = `${s}:${di}:${si}`, it = thorCel(k);
+    return `<td class="thcel${it.length > 1 ? ' multi' : ''}" data-thdrop="${k}"><div class="thin">${it.map(x => thorCartao(x, k)).join('')}</div></td>`;
+  }).join('')}</tr>`).join('');
+  // colunas de mesma largura: a mais larga (laboratórios em paralelo) define todas
+  return `<div class="rolax"><table class="t thgrade" style="min-width:${80 + THOR_DIAS.length * Math.max(160, maxN * 152)}px"><thead><tr><th style="width:80px">Horário</th>${THOR_DIAS.map(d => `<th>${d}</th>`).join('')}</tr></thead><tbody>${linhas}</tbody></table></div>`;
 }
 function thorPendentes(s) {
   const ds = P.disciplinas.filter(d => +d.serie === s && d.nome && (+d.ch || 0) > 0);
@@ -4253,11 +4224,8 @@ document.addEventListener('keydown', ev => {
 (() => {
   const st = document.createElement('style');
   st.textContent = `.tarcard{border-left:5px solid #13a5a8}tr.tarok td{background:#f3faf5}tr.taratraso td{background:#fdf3f2}.rolax{overflow-x:auto}.card p.g{font-size:12.5px;color:#64748b}.thgrade{table-layout:fixed}.thgrade th{text-align:center;background:#f2f5f9;font-size:11px}.thgrade td{border:1px solid #e4e9f0;vertical-align:top;padding:3px}
-.thhora{font-size:11px}.thcel{height:50px}.thcel.over{background:#e3f2fd;outline:2px dashed #13a5a8;outline-offset:-3px}.thcel.multi{box-shadow:inset 0 0 0 1px #cfe3e4}.thcel.thstack{height:auto;min-height:104px}
+.thhora{font-size:11px}.thcel{height:50px}.thcel.over{background:#e3f2fd;outline:2px dashed #13a5a8;outline-offset:-3px}.thcel.multi{box-shadow:inset 0 0 0 1px #cfe3e4}
 .thin{display:flex;flex-direction:row;gap:3px;align-items:stretch;height:100%}.thin .thcard{flex:1 1 0;min-width:0}
-.thin.stack2{flex-direction:column;gap:2px}.thin.stack2 .thcard{flex:1 1 0}
-.thin.stack3{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:2px}.thin.stack3 .thcard:first-child{grid-column:1;grid-row:1}.thin.stack3 .thcard:nth-child(2){grid-column:1;grid-row:2}.thin.stack3 .thcard:nth-child(3){grid-column:2;grid-row:1 / span 2}
-.thin.stack4{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:2px}.thin.stack4 .thcard{flex:none}
 .thcard{border:1px solid;border-left-width:4px;border-radius:6px;padding:3px 6px;cursor:grab;font-size:11.5px;line-height:1.2}
 .thcard b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.thcard.drag{opacity:.45}.thcard.sel{outline:2px solid #13a5a8;outline-offset:1px}
 .thmeta{display:flex;gap:3px;margin-top:2px}.thtag{font-size:10px;background:rgba(255,255,255,.7);border-radius:4px;padding:0 4px}.thtag.tur{background:#0b1f3a;color:#fff}
@@ -4387,14 +4355,12 @@ window.tarBulkAtribuir = function() {
   const mb = mem.find(m => m.id === memId);
   if (!mb) return;
   let cont = 0;
-  // captura tarefas pré-existentes antes do loop para evitar falso positivo
-  const tarefasAntes = (P.tarefas || []).map(t => t.titulo + '|' + tarSituacao(t).k);
   chks.forEach(chk => {
     const idx = parseInt(chk.dataset.issIdx, 10);
     const todasIss = [...(ISS||[]).filter(i=>i.sev==='erro'), ...(ISS||[]).filter(i=>i.sev!=='erro')];
     const iss = todasIss[idx];
     if (!iss) return;
-    const jaExiste = tarefasAntes.some(s => s === iss.msg + '|aberta' || s === iss.msg + '|aguarda');
+    const jaExiste = (P.tarefas||[]).some(t => t.titulo === iss.msg && tarSituacao(t).k !== 'ok');
     if (jaExiste) return;
     const tar = {
       id: 'tar-' + Date.now() + '-' + Math.random().toString(36).slice(2,6),
@@ -4877,7 +4843,7 @@ document.addEventListener('click', ev => {
 let confirmRm = null;
 
 // ---------- versão e ícones ----------
-const VERSAO = '5.3', VERSAO_DATA = '01/12/2026', VERSAO_TAG = 'beta';
+const VERSAO = '5.1', VERSAO_DATA = '01/12/2026', VERSAO_TAG = 'beta';
 const svg = d => `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const IC = {
   prev: svg('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
@@ -5824,13 +5790,13 @@ window.ANALISE_TITULO = () => {
   const t = $('#hdrTitulo'); if (!t) return;
   const camara = MODE === 'analise';
   if (camara) {
-    t.innerHTML = 'Área do Relator<br><small style="font-size:0.65em;font-weight:400;letter-spacing:.05em">Relatoria – EPTNM</small>';
+    t.innerHTML = 'Gerador de Parecer<br><small style="font-size:0.65em;font-weight:400;letter-spacing:.05em">Relatoria – EPTNM</small>';
   } else {
     t.innerHTML = 'GERADOR DE PPC<br>PARA A EPTNM';
   }
   const eb = document.querySelector('header .eyebrow');
   if (eb) eb.textContent = camara ? 'Relatoria · Diretoria de Educação Profissional e Tecnológica' : 'Diretoria de Educação Profissional e Tecnológica';
-  document.title = camara ? 'Área do Relator – Relatoria – EPTNM' : 'GERADOR DE PPC PARA A EPTNM';
+  document.title = camara ? 'Gerador de Parecer – Relatoria – EPTNM' : 'GERADOR DE PPC PARA A EPTNM';
 };
 window.ANALISE_REVALIDA = () => {
   CMT.html = '';
