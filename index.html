@@ -270,9 +270,11 @@ header .hr{display:flex;justify-content:flex-end;align-items:center}
 header .ver{font-size:11.5px;padding:3px 10px}
 header .hrow2{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:9px 24px;background:#f6f8fb;border-top:1px solid var(--line)}
 header .proj{display:flex;align-items:center;gap:10px;flex:1 1 300px;min-width:0}
+header .proj-nome{display:flex;flex-direction:column;align-items:center;text-align:center;flex:1;min-width:0;padding:0 8px}
 header .plbl{font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}
-header #hdrCurso{font-size:14px;font-weight:700;color:var(--acc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+header #hdrCurso{font-size:13px;font-weight:700;color:var(--acc);white-space:normal;overflow-wrap:break-word;word-break:break-word;line-height:1.3;text-align:center}
 header #hdrStatus{display:flex;gap:6px;flex:none}
+header #hdrEquipe{flex:none}
 header #hdrBtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;flex:0 1 auto!important}
 header button.tb{box-shadow:0 1px 2px rgba(11,31,58,.05)}
 header button.tb:hover{border-color:var(--acc2);color:var(--acc2)}
@@ -305,7 +307,7 @@ html,body{height:auto!important;min-height:100%}
     <div class="hr"><span class="ver" id="hdrVer" title="Versão do gerador: confira se é a mais recente"></span></div>
   </div>
   <div class="hrow2">
-    <div class="proj"><span class="plbl">Projeto</span><span id="hdrCurso">Projeto sem nome</span><span id="hdrStatus"></span><span id="hdrEquipe"></span></div>
+    <div class="proj"><div class="proj-nome"><span class="plbl">Projeto</span><span id="hdrCurso">Projeto sem nome</span></div><span id="hdrStatus"></span><span id="hdrEquipe"></span></div>
     <span id="hdrBtns"></span>
   </div>
   <input type="file" id="fImportar" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
@@ -3268,6 +3270,16 @@ const steps = () => MODE === 'analise' ? (window.STEPS_A || STEPS) : MODE === 'c
 function header() {
   if (window.ANALISE_TITULO) ANALISE_TITULO();
   $('#hdrCred').innerHTML = `${h(AUTOR.nome)} · <a href="${h(AUTOR.linkedin)}" target="_blank" rel="noopener">LinkedIn</a>`; $('#hdrVer').textContent = 'v' + VERSAO + (VERSAO_TAG ? ' ' + VERSAO_TAG : ''); $('#hdrVer').title = `Versão ${VERSAO} de ${VERSAO_DATA}. Ao receber um link ou arquivo, confira se a versão é a mais recente.`; if (window.PPC_LOGO && !$('#hdrLogo').src) $('#hdrLogo').src = PPC_LOGO.dataURL;
+  const logo = $('#hdrLogo');
+  if (logo && !logo._navClick) {
+    logo.style.cursor = 'pointer';
+    logo.title = 'Ir para o início';
+    logo._navClick = true;
+    logo.addEventListener('click', () => {
+      if (MODE === 'analise') go('a_painel');
+      else go('ident');
+    });
+  }
   $('#hdrBtns').innerHTML = MODE === 'analise' && window.ANALISE_HDR ? ANALISE_HDR() : MODE === 'comissao'
     ? '<button class="ghost" id="bAbrir">Abrir projeto (.json)</button> <button class="ghost" id="bSalvar"' + (P ? '' : ' disabled') + '>Salvar análise (.json)</button> <button class="ghost" id="bModo">Área do proponente</button>'
     : [['bNovo', 'Novo', 'Começar um PPC em branco ou a partir do modelo', IC.novo], ['bAbrir', 'Abrir', 'Abre um projeto salvo anteriormente no seu computador', IC.abrir], ['bSalvar', 'Salvar', 'Guarda o projeto num arquivo no seu computador, para continuar depois ou enviar a um colega', IC.salvar], ['bImportar', 'Importar PPC', 'Ler um PPC pronto em PDF ou Word e preencher o gerador', IC.importar], ['bComent', 'PPC comentado', 'Mostra o PPC em PDF com as pendências destacadas em amarelo e comentadas no próprio documento', IC.validar], ['bEquipe', 'Equipe', 'Trabalhar no mesmo PPC com outros professores, ao mesmo tempo', IC.equipe], ['bShare', 'Compartilhar o gerador de PPC', 'Copiar o link do gerador para enviar a colegas', IC.share]].map(([id, t, tt, ic]) => `<button class="tb${id === 'bNovo' ? ' pri' : ''}" id="${id}" title="${tt}">${ic}<span>${t}</span></button>`).join('');
@@ -3330,7 +3342,7 @@ function renderNav() {
     }
     return `<a data-step="${k}" class="${step === k ? 'on' : ''}"><span class="n">${IC[k] || i + 1}</span><span class="nt">${nome}</span>${b}</a>`;
   }).join('').replace(/<a data-step="__grupo:([^"]*)"[^>]*>.*?<\/a>/g, (m, t) => `<div class="ngrp">${t}</div>`) + `<div class="ngrp">Recursos</div>${MODE === 'analise' ? '' : `<a data-prev="1"><span class="n">${IC.prev}</span><span class="nt">Prévia do PPC</span></a>`}<a data-step="normas" class="${step === 'normas' ? 'on' : ''}"><span class="n">${IC.normas}</span><span class="nt">Normas e documentos</span></a>${MODE === 'analise' ? '' : `<a data-step="biblioteca" class="${step === 'biblioteca' ? 'on' : ''}"><span class="n">${IC.bib}</span><span class="nt">Biblioteca de PPCs</span></a>`}<a data-step="tutorial" class="${step === 'tutorial' ? 'on' : ''}"><span class="n">${IC.tut}</span><span class="nt">Tutorial</span></a><a data-step="sobre" class="${step === 'sobre' ? 'on' : ''}"><span class="n">${IC.ori}</span><span class="nt">Sobre este gerador</span></a>` +
-    (MODE === 'analise' ? '' : `<div class="note">O rascunho fica salvo neste navegador. Use <b>Salvar</b> para guardar um arquivo e continuar depois ou enviar a um colega. Clique no número vermelho de uma etapa para ir à primeira pendência.</div>`) + creditosHTML();
+    (MODE === 'analise' ? `<div class="note">O parecer fica salvo neste navegador. Use <b>Salvar</b> para guardar um arquivo e continuar depois. Área restrita aos relatores cadastrados.<br><small>Versão ${VERSAO} ${VERSAO_TAG} · ${VERSAO_DATA}</small></div>` : `<div class="note">O rascunho fica salvo neste navegador. Use <b>Salvar</b> para guardar um arquivo e continuar depois ou enviar a um colega. Clique no número vermelho de uma etapa para ir à primeira pendência.<br><small>Versão ${VERSAO} ${VERSAO_TAG} · ${VERSAO_DATA}</small></div>`) + creditosHTML();
 }
 function go(k) { step = k; render(); window.scrollTo(0, 0); stat('etapa/' + k, 'Etapa: ' + k); }
 
@@ -4968,7 +4980,7 @@ document.addEventListener('click', ev => {
 let confirmRm = null;
 
 // ---------- versão e ícones ----------
-const VERSAO = '5.3', VERSAO_DATA = '01/12/2026', VERSAO_TAG = 'beta';
+const VERSAO = '5.4', VERSAO_DATA = '02/12/2026', VERSAO_TAG = 'beta';
 const svg = d => `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const IC = {
   prev: svg('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
@@ -5582,7 +5594,7 @@ async function colabEntrar(pid) {
   try {
     const atual = await B.get(`projetos/${pid}/membros/${me}`).catch(() => null);
     if (atual && atual.removido) throw new Error('Você foi removido da equipe deste PPC. Fale com quem o criou.');
-    await B.update(`projetos/${pid}/membros/${me}`, { nome: CO.user.nome, email: CO.user.email });
+    await B.update(`projetos/${pid}/membros/${me}`, { nome: CO.user.nome, email: CO.user.email, ultimoAcesso: Date.now() });
     const meta = await B.get(`projetos/${pid}/meta`);
     if (!meta) throw new Error('PPC não encontrado');
     if (geradorDe(meta) !== ADAPT.gerador) throw new Error({ tecnico: 'Este PPC foi compartilhado no gerador dos cursos técnicos. Abra o link no gerador de PPC dos cursos técnicos.', parecer: 'Este documento foi compartilhado na Relatoria, no gerador de parecer. Abra-o pela área da Câmara.' }[geradorDe(meta)] || 'Este PPC foi compartilhado no gerador dos cursos de graduação. Abra o link no gerador de PPC da graduação.');
@@ -5745,7 +5757,7 @@ async function colabAbrir() {
         <tr><td class="muted">Compartilhado em</td><td>${h(fmtQuando(CO.meta && CO.meta.criado))}</td></tr>
         <tr><td class="muted">Esta cópia na sua tela</td><td>${h(fmtQuando(P && P.meta && P.meta.atualizado ? Date.parse(P.meta.atualizado) : 0))}</td></tr>
       </tbody></table>
-      <table class="t"><thead><tr><th>Membro</th><th style="width:110px">Situação</th>${CO.dono ? '<th style="width:70px"></th>' : ''}</tr></thead><tbody>${mem.map(([k, x]) => `<tr><td><b>${h(x.nome || emailDe(k))}</b><div class="muted" style="font-size:12px">${h(emailDe(k))}${x.papel === 'dono' ? ' · criou o PPC' : ''}</div></td><td>${on.has(k) ? '<span style="color:#0f8f92;font-weight:700">● on-line</span>' : '<span class="muted">fora</span>'}</td>${CO.dono ? `<td>${x.papel === 'dono' ? '' : `<button class="sm ghost" data-colab="remover" data-k="${h(k)}">Remover</button>`}</td>` : ''}</tr>`).join('')}</tbody></table>
+      <table class="t"><thead><tr><th>Membro</th><th style="width:110px">Situação</th><th style="width:150px">Último acesso</th>${CO.dono ? '<th style="width:70px"></th>' : ''}</tr></thead><tbody>${mem.map(([k, x]) => `<tr><td><b>${h(x.nome || emailDe(k))}</b><div class="muted" style="font-size:12px">${h(emailDe(k))}${x.papel === 'dono' ? ' · criou o PPC' : ''}</div></td><td>${on.has(k) ? '<span style="color:#0f8f92;font-weight:700">● on-line</span>' : '<span class="muted">fora</span>'}</td><td class="muted" style="font-size:12px">${x.ultimoAcesso ? new Date(x.ultimoAcesso).toLocaleString('pt-BR') : '—'}</td>${CO.dono ? `<td>${x.papel === 'dono' ? '' : `<button class="sm ghost" data-colab="remover" data-k="${h(k)}">Remover</button>`}</td>` : ''}</tr>`).join('')}</tbody></table>
       <div class=”flabel”>${MODE === 'analise' ? 'Link do Parecer para a equipe' : 'Link do PPC para a equipe'}</div><div class=”row” style=”gap:8px”><input id=”colabLink” value=”${h(link)}” readonly style=”flex:1”><button data-colab=”copiar”>Copiar</button></div>
       <p class=”muted” style=”font-size:12.5px”>Envie este link para os colegas (por e-mail ou WhatsApp). Quem abre o link e entra com a conta Google passa a fazer parte da equipe deste ${MODE === 'analise' ? 'parecer' : 'PPC'} e já cai nele. Só quem tem o link entra. Se alguém não deveria estar na equipe, use “Remover”: a pessoa perde o acesso, mesmo tendo o link.</p>
       <div class="flabel">Seus ${(ADAPT.termo || 'PPC') === 'parecer' ? 'pareceres' : 'PPCs'} compartilhados <span class="muted" style="font-weight:400">clique em <b>Abrir</b> para passar a outro; o desta tela já está gravado na nuvem</span></div>
@@ -5924,7 +5936,7 @@ window.ANALISE_TITULO = () => {
   if (camara) {
     t.innerHTML = 'Gerador de Parecer<br><small style="font-size:0.65em;font-weight:400;letter-spacing:.05em">Relatoria – EPTNM</small>';
   } else {
-    t.innerHTML = 'GERADOR DE PPC<br>PARA A EPTNM';
+    t.innerHTML = 'GERADOR DE PPC PARA A EPTNM';
   }
   const eb = document.querySelector('header .eyebrow');
   if (eb) eb.textContent = camara ? 'Relatoria · Diretoria de Educação Profissional e Tecnológica' : 'Diretoria de Educação Profissional e Tecnológica';
@@ -6017,8 +6029,8 @@ function vAEquipe() {
   // Sincroniza com P.analise para persistência no JSON salvo
   if (!AN.membrosExtra && P && P.analise && Array.isArray(P.analise.membrosExtra)) AN.membrosExtra = P.analise.membrosExtra;
   const membrosExtra = AN.membrosExtra || [];
-  // Membros que entraram via link do Parecer compartilhado (CO.membros em modo analise)
-  const membrosParecer = CO.pid ? Object.entries(CO.membros || {}).filter(([, x]) => !x.removido) : [];
+  // Membros que entraram via link do Parecer compartilhado (armazenados em AN.membrosParecer, independente de CO.membros)
+  const membrosParecer = Array.isArray(AN.membrosParecer) ? AN.membrosParecer.map((x, i) => [String(i), x]).filter(([, x]) => x && !x.removido) : [];
   return `<h2>Equipe da Câmara</h2><p class=”lead”>Os relatores cadastrados e quem está com o PPC em análise compartilhado no painel. A Câmara tem equipe própria: ela não se confunde com a equipe que elabora o PPC no gerador.</p>
   ${anTemPPC() ? `<div class=”card”><h3>Quem está compartilhando “${h(P.id.denominacao || 'PPC sem nome')}”</h3>
     ${doPPC.length ? `<table class=”t”><thead><tr><th>Relator</th><th style=”width:150px”>Situação</th><th style=”width:230px”>Análise</th></tr></thead><tbody>
@@ -6032,15 +6044,17 @@ function vAEquipe() {
     : '<div class=”empty”>Não foi possível ler a lista de relatores.</div>'}
     <div class=”row” style=”margin-top:10px”><button class=”sm” data-act=”aEquipeRec”>Atualizar</button></div></div>
   <div class=”card”><h3>Membros adicionais da Câmara</h3>
-    <p class=”g”>Membros que participam da análise mas não constam na lista de relatores do Firebase — cadastrados manualmente ou que entraram via link do Parecer compartilhado.</p>
+
     ${membrosParecer.length ? `<div class=”flabel” style=”margin-bottom:6px”>Entraram via link do Parecer</div>
-    <table class=”t” style=”margin-bottom:12px”><thead><tr><th>Membro</th><th style=”width:150px”>Situação</th></tr></thead><tbody>
+    <table class=”t” style=”margin-bottom:12px”><thead><tr><th>Membro</th><th style=”width:150px”>Situação</th><th style=”width:30px”></th></tr></thead><tbody>
       ${membrosParecer.map(([k, x]) => `<tr><td><b>${h(x.nome || emailDe(k))}</b><div class=”muted” style=”font-size:12px”>${h(emailDe(k))}</div></td>
-        <td>${online.has(String(emailDe(k) || '').toLowerCase()) ? '<span class=”pill o”>on-line agora</span>' : '<span class=”muted”>—</span>'}</td></tr>`).join('')}
+        <td>${online.has(String(emailDe(x.email || '') || '').toLowerCase()) ? '<span class=”pill o”>on-line agora</span>' : '<span class=”muted”>—</span>'}</td>
+        <td><button class=”sm ghost” data-act=”aEquipeRmParecer” data-idx=”${k}” title=”Remover”>✕</button></td></tr>`).join('')}
     </tbody></table>` : ''}
     ${membrosExtra.length ? `<div class=”flabel” style=”margin-bottom:6px”>Cadastrados manualmente</div>
-    <table class=”t” style=”margin-bottom:12px”><thead><tr><th>Membro</th><th style=”width:30px”></th></tr></thead><tbody>
+    <table class=”t” style=”margin-bottom:12px”><thead><tr><th>Membro</th><th style=”width:150px”>Cadastrado em</th><th style=”width:30px”></th></tr></thead><tbody>
       ${membrosExtra.map((m, i) => `<tr><td><b>${h(m.nome || '—')}</b>${m.email ? `<div class=”muted” style=”font-size:12px”>${h(m.email)}</div>` : ''}</td>
+        <td class=”muted” style=”font-size:12px”>${m.cadastradoEm ? new Date(m.cadastradoEm).toLocaleString('pt-BR') : '—'}</td>
         <td><button class=”sm ghost” data-act=”aEquipeRm” data-idx=”${i}” title=”Remover”>✕</button></td></tr>`).join('')}
     </tbody></table>` : (!membrosParecer.length ? '<div class=”empty” style=”margin-bottom:10px”>Nenhum membro adicional cadastrado ainda.</div>' : '')}
     <div class=”flabel” style=”margin-top:8px”>Cadastrar membro manualmente</div>
@@ -6068,7 +6082,7 @@ function vAPainel() {
       <td class="muted" style="font-size:12px">${m.atualizado ? new Date(m.atualizado).toLocaleString('pt-BR') : '—'}</td>
       <td class="row" style="gap:6px"><button class="sm" data-act="aNuvemAbrir" data-id="${h(pid)}">Abrir</button>${CO.user && m.email === CO.user.email ? `<button class="sm ghost" data-act="aNuvemRm" data-id="${h(pid)}">Excluir</button>` : ''}</td></tr>`;
   };
-  return `<h2>Painel da Câmara</h2><p class="lead">PPCs em análise compartilhados entre os relatores. Cada relator envia a sua análise para a nuvem no fim da etapa <b>Gerar o relatório</b>; aqui todos acompanham o andamento.</p>
+  return `<h2>Painel de PPCs em análise compartilhados entre os relatores</h2><p class="lead">PPCs em análise compartilhados entre os relatores. Cada relator envia a sua análise para a nuvem no fim da etapa <b>Gerar o relatório</b>; aqui todos acompanham o andamento.</p>
   <div class="card"><div class="row" style="margin-bottom:10px"><span style="flex:1" class="muted">${itens ? `${itens.length} PPC(s) em análise.` : 'Carregando…'}</span><button class="sm" data-act="aNuvemLista">Atualizar</button></div>
   ${itens && itens.length ? `<table class="t"><thead><tr><th>PPC</th><th>Relator</th><th>Situação</th><th>Atualizado</th><th></th></tr></thead><tbody>${itens.map(linha).join('')}</tbody></table>`
     : itens ? '<div class="empty">Nenhuma análise enviada à nuvem ainda.</div>' : ''}</div>`;
@@ -6561,7 +6575,7 @@ window.ACOES_ANALISE = function (a, t) {
       const email = (document.getElementById('aEquipeEmail') || {}).value || '';
       if (!nome.trim()) { toast('Informe pelo menos o nome do membro.'); return true; }
       if (!AN.membrosExtra) AN.membrosExtra = [];
-      AN.membrosExtra.push({ nome: nome.trim(), email: email.trim() });
+      AN.membrosExtra.push({ nome: nome.trim(), email: email.trim(), cadastradoEm: Date.now() });
       if (P && P.analise) P.analise.membrosExtra = AN.membrosExtra;
       touch(false); render(); toast('Membro adicionado à equipe da Câmara.');
       return true;
@@ -6571,6 +6585,14 @@ window.ACOES_ANALISE = function (a, t) {
       if (!isNaN(idx) && AN.membrosExtra && AN.membrosExtra[idx] !== undefined) {
         AN.membrosExtra.splice(idx, 1);
         if (P && P.analise) P.analise.membrosExtra = AN.membrosExtra;
+        touch(false); render(); toast('Membro removido.');
+      }
+      return true;
+    }
+    case 'aEquipeRmParecer': {
+      const idx = parseInt(t.dataset.idx, 10);
+      if (!isNaN(idx) && Array.isArray(AN.membrosParecer) && AN.membrosParecer[idx] !== undefined) {
+        AN.membrosParecer.splice(idx, 1);
         touch(false); render(); toast('Membro removido.');
       }
       return true;
