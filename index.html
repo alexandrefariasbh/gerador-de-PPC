@@ -4632,7 +4632,7 @@ function tarRelatorio() {
   }).join('') || '<p style="color:#6b7280;font-style:italic">Nenhuma atividade atribuída até o momento.</p>';
 
   const html = `<!DOCTYPE html>
-<html lang="pt-BR"><head>
+<html lang="pt-BR" data-paginado="1"><head>
 <meta charset="utf-8">
 <title>Relatório de Atividades da Comissão — ${h(nomeCurso)}</title>
 <style>
@@ -5290,7 +5290,14 @@ function abrirPrevia(html, titulo, ancora, arq) {
     let n = 0;
     const lib = setInterval(() => {
       let pronto = false;
-      try { pronto = !!fr.contentDocument && !!fr.contentDocument.documentElement.getAttribute('data-paginado'); } catch (e) { pronto = true; }
+      try {
+        const doc = fr.contentDocument;
+        if (doc && doc.readyState === 'complete') {
+          // Pronto se tem data-paginado OU se não tem paginador (doc gerado diretamente)
+          pronto = !!doc.documentElement.getAttribute('data-paginado') || !doc.querySelector('script[src]');
+          if (!pronto) pronto = ++n >= 50; // máx 6s para docs com scripts externos
+        }
+      } catch (e) { pronto = true; }
       if (!pronto && ++n < 900) return;
       clearInterval(lib);
       const msg = $('#pvMsg'); if (msg) msg.innerHTML = `Clique em <b>Salvar em PDF</b> e, na janela de impressão, escolha “Salvar como PDF”. O arquivo sai com o nome <b>${h(o._arq + '.pdf')}</b>.${ehChromium() ? '' : ' <b style="color:#b45309">Neste navegador o PDF pode sair sem cabeçalho, rodapé e número de página; para o PDF completo use Chrome ou Edge, ou baixe o arquivo .docx.</b>'}`;
