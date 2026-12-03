@@ -4748,7 +4748,7 @@ ${secoes}
 </div>
 </body></html>`;
 
-  abrirPrevia(html, 'Relatório de atividades da comissão', '', nomeBase('Relatorio-Atividades-Comissao'));
+  abrirPrevia(html.replace('</body>', '<scr'+'ipt>addEventListener("load",()=>setTimeout(()=>print(),600))<\/scr'+'ipt></body>'), 'Relatório de atividades da comissão', '', nomeBase('Relatorio-Atividades-Comissao'));
 }
 document.addEventListener('change', ev => {
   const el = ev.target; if (!el.matches) return;
@@ -4980,7 +4980,7 @@ document.addEventListener('click', ev => {
 let confirmRm = null;
 
 // ---------- versão e ícones ----------
-const VERSAO = '5.7', VERSAO_DATA = '02/12/2026', VERSAO_TAG = 'beta';
+const VERSAO = '5.9', VERSAO_DATA = '02/12/2026', VERSAO_TAG = 'beta';
 const svg = d => `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const IC = {
   prev: svg('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
@@ -5317,20 +5317,7 @@ document.addEventListener('click', ev => {
   const b = ev.target.closest('[data-pv]'); if (!b) return;
   const o = $('#previa');
   if (b.dataset.pv === 'fechar') { o.classList.remove('on'); o.innerHTML = ''; return; }
-  if (b.dataset.pv === 'print') {
-    if (o._html && /\@page[^{]*\{[^}]*size\s*:\s*A4/i.test(o._html)) {
-      // Docs A4 gerados por JS: injeta autoprint e abre em nova aba
-      try {
-        const htmlPrint = o._html.replace('</body>', '<script>addEventListener("load",()=>setTimeout(()=>print(),400))<\/script></body>');
-        const u = URL.createObjectURL(new Blob([htmlPrint], { type: 'text/html' }));
-        const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener';
-        document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(() => URL.revokeObjectURL(u), 60000);
-      } catch (e) { toast('O navegador bloqueou a nova aba: permita janelas para este site.'); }
-    } else {
-      try { $('#pvFrame').contentWindow.focus(); $('#pvFrame').contentWindow.print(); } catch (e) { toast('A impressão foi bloqueada aqui: use “Baixar para imprimir”.'); }
-    }
-    return; }
+  if (b.dataset.pv === 'print') { try { $('#pvFrame').contentWindow.focus(); $('#pvFrame').contentWindow.print(); } catch (e) { toast('A impressão foi bloqueada aqui: use “Baixar para imprimir”.'); } return; }
   if (b.dataset.pv === 'baixar') baixar(`${o._arq || 'PPC'}.html`, o._html.replace('</body>', '<script>addEventListener("load",()=>setTimeout(()=>print(),500))<\/script></body>'));
   if (b.dataset.pv === 'aba') {
     try {
