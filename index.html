@@ -5228,7 +5228,7 @@ function novoComo(tipo) {
 document.addEventListener('click', ev => { const b = ev.target.closest('[data-novo]'); if (b) { ev.preventDefault(); novoComo(b.dataset.novo); } });
 // ---------- compartilhar o gerador ----------
 const LINK_PUBLICADO = 'https://tinyurl.com/d9czw5j7';
-function linkGerador() { return /^https?:/.test(location.protocol) && !/claude|anthropic|usercontent/i.test(location.hostname) ? location.href.split('#')[0] : LINK_PUBLICADO; }
+function linkGerador() { return LINK_PUBLICADO; }
 function compartilhar() {
   const url = linkGerador();
   modal(`<h3>Compartilhar o gerador</h3><p class="muted">Envie este link para quem vai elaborar ou revisar PPCs. Cada pessoa trabalha no próprio navegador; para passar um projeto em andamento, use <b>Salvar</b> e envie o arquivo.</p>
@@ -5310,7 +5310,23 @@ document.addEventListener('click', ev => {
   const b = ev.target.closest('[data-pv]'); if (!b) return;
   const o = $('#previa');
   if (b.dataset.pv === 'fechar') { o.classList.remove('on'); o.innerHTML = ''; return; }
-  if (b.dataset.pv === 'print') { try { $('#pvFrame').contentWindow.focus(); $('#pvFrame').contentWindow.print(); } catch (e) { toast('A impressão foi bloqueada aqui: use “Baixar para imprimir”.'); } return; }
+  if (b.dataset.pv === 'print') {
+    if (o._html && /\@page[^{]*\{[^}]*size\s*:\s*A4/i.test(o._html)) {
+      try {
+        const blob = new Blob([o._html], { type: 'text/html' });
+        const u = URL.createObjectURL(blob);
+        const popup = window.open(u, '_blank', 'width=900,height=700');
+        if (popup) {
+          popup.addEventListener('load', () => { popup.focus(); popup.print(); setTimeout(() => URL.revokeObjectURL(u), 60000); });
+        } else {
+          try { $('#pvFrame').contentWindow.focus(); $('#pvFrame').contentWindow.print(); } catch(e2) { toast('A impressão foi bloqueada: use “Baixar para imprimir”.'); }
+          URL.revokeObjectURL(u);
+        }
+      } catch(e) { toast('Erro ao preparar impressão: use “Baixar para imprimir”.'); }
+    } else {
+      try { $('#pvFrame').contentWindow.focus(); $('#pvFrame').contentWindow.print(); } catch (e) { toast('A impressão foi bloqueada aqui: use “Baixar para imprimir”.'); }
+    }
+    return; }
   if (b.dataset.pv === 'baixar') baixar(`${o._arq || 'PPC'}.html`, o._html.replace('</body>', '<script>addEventListener("load",()=>setTimeout(()=>print(),500))<\/script></body>'));
   if (b.dataset.pv === 'aba') {
     try {
