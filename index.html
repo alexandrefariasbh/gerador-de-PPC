@@ -4748,7 +4748,7 @@ ${secoes}
 </div>
 </body></html>`;
 
-  abrirPrevia(html.replace('</body>', '<scr'+'ipt>addEventListener("load",()=>setTimeout(()=>print(),600))<\/scr'+'ipt></body>'), 'Relatório de atividades da comissão', '', nomeBase('Relatorio-Atividades-Comissao'));
+  abrirPrevia(html, 'Relatório de atividades da comissão', '', nomeBase('Relatorio-Atividades-Comissao'));
 }
 document.addEventListener('change', ev => {
   const el = ev.target; if (!el.matches) return;
@@ -4980,7 +4980,7 @@ document.addEventListener('click', ev => {
 let confirmRm = null;
 
 // ---------- versão e ícones ----------
-const VERSAO = '5.9', VERSAO_DATA = '02/12/2026', VERSAO_TAG = 'beta';
+const VERSAO = '5.10', VERSAO_DATA = '02/12/2026', VERSAO_TAG = 'beta';
 const svg = d => `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const IC = {
   prev: svg('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
