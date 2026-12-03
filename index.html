@@ -5312,17 +5312,14 @@ document.addEventListener('click', ev => {
   if (b.dataset.pv === 'fechar') { o.classList.remove('on'); o.innerHTML = ''; return; }
   if (b.dataset.pv === 'print') {
     if (o._html && /\@page[^{]*\{[^}]*size\s*:\s*A4/i.test(o._html)) {
+      // Para documentos A4, abre em nova aba e instrui a imprimir — iframe não repassa @page size
       try {
-        const blob = new Blob([o._html], { type: 'text/html' });
-        const u = URL.createObjectURL(blob);
-        const popup = window.open(u, '_blank', 'width=900,height=700');
-        if (popup) {
-          popup.addEventListener('load', () => { popup.focus(); popup.print(); setTimeout(() => URL.revokeObjectURL(u), 60000); });
-        } else {
-          try { $('#pvFrame').contentWindow.focus(); $('#pvFrame').contentWindow.print(); } catch(e2) { toast('A impressão foi bloqueada: use “Baixar para imprimir”.'); }
-          URL.revokeObjectURL(u);
-        }
-      } catch(e) { toast('Erro ao preparar impressão: use “Baixar para imprimir”.'); }
+        const u = URL.createObjectURL(new Blob([o._html], { type: 'text/html' }));
+        const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(u), 60000);
+        toast('Documento aberto em outra aba. Use Ctrl+P (ou Cmd+P) → "Salvar como PDF".');
+      } catch (e) { toast('O navegador bloqueou a nova aba: permita janelas para este site.'); }
     } else {
       try { $('#pvFrame').contentWindow.focus(); $('#pvFrame').contentWindow.print(); } catch (e) { toast('A impressão foi bloqueada aqui: use “Baixar para imprimir”.'); }
     }
