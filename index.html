@@ -3753,7 +3753,7 @@ function revalidate() {
   const comPdf = MODE === 'proponente' && ['textos', 'ementas', 'labs'].includes(step) && P && P.id;
   $$('[data-iss]').forEach(el => {
     const alvo = String(el.dataset.iss || '').split(/[|~!]/)[0].replace(/^ref:.*/, '');
-    el.innerHTML = issHTML(filtroIss(el.dataset.iss), { go: MODE !== 'comissao', ppc: comPdf, sec: comPdf ? (alvo || PASSO_SEC[step] || '') : '' });
+    el.innerHTML = issHTML(filtroIss(el.dataset.iss), { go: MODE !== 'comissao', ppc: comPdf, sec: comPdf ? (alvo || PASSO_SEC[step] || '') : '', ref: String(el.dataset.iss || '').startsWith('ref:') ? el.dataset.iss.slice(4) : '' });
   });
   if (step === 'matriz') { const s = $('#matSum'); if (s) s.innerHTML = resumoMatrizHTML(); }
   if (step === 'ementas') atualizaListaDisc();
@@ -3784,7 +3784,7 @@ const nomeOri = a => { const o = (window.PPC_ORIENT || []).find(x => x.id === a)
 function issHTML(list, opts) {
   const osec = opts && opts.sec;
   if (!list.length) return opts && opts.ppc && osec
-    ? `<a href="#" class="okline go" data-anppcsec="${h(osec)}">✓ Sem pendências neste item. <b>Ver este item no PPC em PDF ›</b></a>`
+    ? `<a href="#" class="okline go" data-anppcsec="${h(osec)}"${opts.ref ? ` data-anppcref="${h(opts.ref)}"` : ''}>✓ Sem pendências neste item. <b>Ver este item no PPC em PDF ›</b></a>`
     : '<div class="okline">✓ Sem pendências neste item.</div>';
   return '<ul class="iss">' + list.map(i => {
     const k = ISS.indexOf(i);
@@ -5660,7 +5660,7 @@ document.addEventListener('click', ev => {
   const ap = ev.target.closest('[data-anppc]');
   if (ap) { ev.preventDefault(); if (window.ANALISE_IR_PPC) ANALISE_IR_PPC(+ap.dataset.anppc); return; }
   const as = ev.target.closest('[data-anppcsec]');
-  if (as) { ev.preventDefault(); if (window.PPC_VER_SECAO) PPC_VER_SECAO(as.dataset.anppcsec); return; }
+  if (as) { ev.preventDefault(); if (window.PPC_VER_SECAO) PPC_VER_SECAO(as.dataset.anppcsec, as.dataset.anppcref); return; }
   const t = ev.target.closest('[data-step],[data-act],[data-disc],[data-goto]'); if (!t) return;
   if (t.tagName === 'A') ev.preventDefault();
   if (t.dataset.step) {
@@ -5755,7 +5755,7 @@ document.addEventListener('click', ev => {
 let confirmRm = null;
 
 // ---------- versão e ícones ----------
-const VERSAO = '5.12', VERSAO_DATA = '02/12/2026', VERSAO_TAG = 'beta';
+const VERSAO = '5.15', VERSAO_DATA = '02/12/2026', VERSAO_TAG = 'beta';
 const svg = d => `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const IC = {
   prev: svg('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
@@ -7311,6 +7311,24 @@ async function anComentado() {
       </tbody></table>`;
     pgs[pgs.length - 1].parentNode.appendChild(fim);
   }
+  // âncora de cada disciplina (programa; se não achar, ementário), para abrir o PDF na página dela mesmo sem pendências
+  CMT.discs = {};
+  (P.disciplinas || []).forEach(d => {
+    // programa da disciplina: cabeçalho "Disciplina: Nome" + "Série: Nª" (mesmo nome pode existir em várias séries)
+    const nm = cN(d.nome); let i = -1;
+    if (nm) {
+      const de = Math.max(0, achaTitulo(nomes['programas'] || ''));
+      const serieDe = el => { const t = el.closest('table') || el.parentNode; const m = cN(t ? t.textContent : '').match(/serie:\s*(\d)/); return m ? +m[1] : 0; };
+      for (let j = de; j < blocos.length; j++) {
+        const t = blocos[j].t;
+        if (t.indexOf('disciplina: ' + nm) === 0 && t.length < nm.length + 30 && serieDe(blocos[j].el) === +d.serie) { i = j; break; }
+      }
+    }
+    if (i < 0) i = achaDisc('programas', d.id);
+    if (i < 0) i = achaDisc('ementario', d.id);
+    if (i < 0) return;
+    const el = blocos[i].el; CMT.discs[d.id] = el.id || (el.id = 'an-d-' + d.id);
+  });
   const st = doc.createElement('style'); st.textContent = CMT_CSS;
   doc.head.appendChild(st);
   CMT.html = '<!DOCTYPE html>' + doc.documentElement.outerHTML;
@@ -7332,12 +7350,12 @@ window.ANALISE_IR_PPC = async function (k) {
   CMT.montando = false;
 };
 // abre o PPC comentado no ponto de uma seção (usado quando não há pendências no item)
-window.PPC_VER_SECAO = async function (sec) {
+window.PPC_VER_SECAO = async function (sec, ref) {
   if (!cmtPode() || CMT.montando) return;
   if (!CMT.html) { CMT.montando = true; toast('Montando o PPC comentado…'); }
   try {
     await anComentado();
-    abrirPrevia(CMT.html, 'PPC comentado', CMT.secoes[sec] || '');
+    abrirPrevia(CMT.html, 'PPC comentado', (ref && CMT.discs && CMT.discs[ref]) || CMT.secoes[sec] || '');
   } catch (e) { console.error(e); toast('Não foi possível montar o PPC comentado.'); }
   CMT.montando = false;
 };
@@ -7903,6 +7921,10 @@ let RASCUNHO = null;
   P = PPC.novoProjeto(); PPC.hidratar(P);
   try { localStorage.removeItem(key()); } catch (e) { }
 })();
+// ponte para o engine do RTE (outro bloco de script) conseguir gravar no modelo
+window.setPath = setPath; window.touch = touch;
+if (typeof getPath === 'function') window.getPath = getPath;
+Object.defineProperty(window, 'P', { get: () => P, configurable: true });
 step = steps()[0][0];
 render();
 })();
@@ -8039,6 +8061,7 @@ render();
 
   // --- expõe rtePopular para o render() poder chamar após montar o DOM ---
   window.rtePopular = rtePopular;
+  window.rteSync = rteSync;
 
   // --- substitui os valores HTML após cada render (pós-renderização) ---
   // O render() gera o HTML com os valores inseridos diretamente via template,
