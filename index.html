@@ -5755,7 +5755,7 @@ document.addEventListener('click', ev => {
 let confirmRm = null;
 
 // ---------- versão e ícones ----------
-const VERSAO = '5.11', VERSAO_DATA = '02/12/2026', VERSAO_TAG = 'beta';
+const VERSAO = '5.12', VERSAO_DATA = '02/12/2026', VERSAO_TAG = 'beta';
 const svg = d => `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const IC = {
   prev: svg('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
@@ -7521,7 +7521,7 @@ function vARelatorio() {
       return '<div class="ndoc"><div class="ni">' + ext + '</div><div style="flex:1;min-width:0"><b>' + h(t) + '</b><div class="muted" style="font-size:12.5px">' + h(d) + '</div></div><div class="row" style="gap:6px;flex-wrap:nowrap">' + (ori ? '<button class=\"sm\" data-ori="">Ler no gerador</button>' : '') + (/\.pdf$/i.test(arq) ? '<button class=\"sm\" data-doc=\"' + id + '\" data-dm=\"abrir\">Abrir</button>' : '') + '<button class=\"sm ghost\" data-doc=\"' + id + '\" data-dm=\"baixar\">Baixar</button></div></div>';
     }).join('')}</div></div>`).join('')}
     <div style="margin-bottom:8px"><div class="flabel" style="margin-bottom:6px">Legislação e normas</div><div class="ndocs">${LEIS.map(([t, u, d]) => '<div class="ndoc"><div class="ni lei">§</div><div style="flex:1;min-width:0"><b>' + h(t) + '</b><div class="muted" style="font-size:12.5px">' + h(d) + '</div></div>' + (u ? '<a class=\"btn sm\" href=\"' + h(u) + '\" target=\"_blank\" rel=\"noopener\">Abrir ' + IC.link + '</a>' : '') + '</div>').join('')}</div></div>
-    </div>\`;
+    </div>`;
 }
 // saídas do parecer — ficam no alto de "PPC em análise"
 /**
